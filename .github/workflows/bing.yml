@@ -1,0 +1,33 @@
+name: Проверка обхода Bing
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Отправить напрямую в Bing страницы с датой обхода раньше lastmod
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bing-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Проверить карту сайта и даты обхода
+        env:
+          BING_WEBMASTER_API_KEY: ${{ secrets.BING_WEBMASTER_API_KEY }}
+          SUBMIT_STALE: ${{ inputs.submit || false }}
+        run: python tools/bing_report.py

@@ -1,0 +1,37 @@
+name: Переобход через IndexNow
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '37 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: indexnow-main
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Найти последний успешный запуск на main
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/indexnow.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          # Последняя версия, отправленная вручную перед включением автоматизации.
+          echo "base=${sha:-42e8f5847eb8bebb39a75d4d22d76d11668cb6c5}" >> "$GITHUB_OUTPUT"
+      - name: Дождаться обновления сайта и сообщить об изменениях
+        run: python tools/indexnow.py "${{ steps.previous.outputs.base }}"
