@@ -10,7 +10,10 @@
 Прогон по ядру дописывает в docs/yadro.csv место, какая страница сайта нашлась,
 дату её копии у Яндекса и дату прогона; частотность — не чаще раза в 28 дней.
 Если нашлась не та страница, что в колонке «страница», в выводе стоит «(не та)».
-Сырые ответы — в spros.json рядом с вызовом.
+После HTTP 429 запрос повторяется до трёх раз. Код выхода 2 означает сбой
+или неполный замер. В этом случае старый CSV остаётся без изменений,
+а успешные ответы текущего прогона сохраняются в spros.partial.json.
+Сырые ответы полного замера — в spros.json рядом с вызовом.
 
 Ключ лежит вне репозитория: ~/.secrets/yandex-search.env с YANDEX_KEY и
 YANDEX_FOLDER_ID (API-ключ сервисного аккаунта Yandex Cloud, тот же, что
@@ -19,10 +22,14 @@ YANDEX_FOLDER_ID (API-ключ сервисного аккаунта Yandex Clou
 import base64
 import csv
 import datetime
+import email.utils
+import functools
 import json
 import os
 import pathlib
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -35,16 +42,45 @@ YADRO = pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'yadro.csv'
 FIELDS = ['запрос', 'группа', 'страница', 'в месяц', 'частота от', 'место',
           'страница в выдаче', 'копия яндекса', 'дата']
 
-env = dict(l.strip().split('=', 1) for l in open(
-    os.path.expanduser('~/.secrets/yandex-search.env'), encoding='utf-8') if '=' in l)
+@functools.lru_cache(maxsize=1)
+def config():
+    with open(os.path.expanduser('~/.secrets/yandex-search.env'), encoding='utf-8') as f:
+        return dict(line.strip().split('=', 1) for line in f if '=' in line)
+
+
+def retry_delay(value, fallback):
+    if not value:
+        return fallback
+    try:
+        seconds = int(value)
+    except ValueError:
+        try:
+            seconds = email.utils.parsedate_to_datetime(value).timestamp() - time.time()
+        except (ValueError, TypeError, OverflowError):
+            return fallback
+    return max(fallback, seconds)
 
 
 def post(path, body):
+    env = config()
     req = urllib.request.Request(
         'https://searchapi.api.cloud.yandex.net/v2/' + path,
         json.dumps({**body, 'folderId': env['YANDEX_FOLDER_ID']}).encode(),
         {'Authorization': 'Api-Key ' + env['YANDEX_KEY'], 'Content-Type': 'application/json'})
-    return json.load(urllib.request.urlopen(req, timeout=60))
+    delays = (2, 5, 12)
+    for attempt in range(len(delays) + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            error.close()
+            if error.code != 429 or attempt == len(delays):
+                raise
+            delay = retry_delay((error.headers or {}).get('Retry-After'), delays[attempt])
+            if delay > 60:
+                raise
+            print(f"{path}: HTTP 429, повтор {attempt + 1} через {delay:.1f} с", file=sys.stderr)
+            time.sleep(delay)
 
 
 def wordstat(q):
@@ -97,7 +133,7 @@ def new_copy(since=None):
         docs = serp(q)
     except Exception as e:
         print('ошибка выдачи:', e)
-        return 1
+        return 2
     copy = next((d['copy'] for d in docs if d['domain'] == OWN
                  and (urllib.parse.urlsplit(d['url']).path or '/') == '/'), '')
     print(f"копия главной у Яндекса: {copy or 'нет'}, мерили по: {seen or 'нет'}")
@@ -115,6 +151,7 @@ def main():
         queries = [r['запрос'] for r in rows]
 
     out, today, shown = {}, datetime.date.today(), False
+    failed = []
     for n, q in enumerate(queries):
         r = rows[n] if rows is not None else {}
         # Частотность — месячная, раз в неделю её перезапрашивать незачем: платим
@@ -125,6 +162,7 @@ def main():
             docs = serp(q)
         except Exception as e:                   # один сбой не должен съесть весь прогон
             print(f"{q:40} ошибка: {e}")
+            failed.append(q)
             continue
         out[q] = {'wordstat': ws, 'serp': docs}
         pos, page, copy, title = own_place(docs)
@@ -142,7 +180,13 @@ def main():
             shown = True                         # по title видно, какую версию главной оценивают
             print(f"{'':40} title главной в выдаче: {title}")
 
-    json.dump(out, open('spros.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    target = 'spros.partial.json' if failed else 'spros.json'
+    with open(target, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    if failed:
+        print(f"Неполный замер. Ошибок: {len(failed)} из {len(queries)}. "
+              f"Пропущены: {', '.join(failed)}. Ответы в {target}", file=sys.stderr)
+        sys.exit(2)
     if rows is not None:
         with open(YADRO, 'w', encoding='utf-8-sig', newline='') as f:
             w = csv.DictWriter(f, FIELDS, delimiter=';', lineterminator='\n')

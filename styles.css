@@ -2010,6 +2010,7 @@ button:focus-visible {
 }
 
 .section-lead a,
+.rate-desc a,
 .prose a,
 .lead a {
   color: var(--brand);
@@ -2020,6 +2021,7 @@ button:focus-visible {
 }
 
 .section-lead a:hover,
+.rate-desc a:hover,
 .prose a:hover,
 .lead a:hover {
   color: var(--brand-hover);
@@ -2043,6 +2045,7 @@ button:focus-visible {
   }
 }
 .card {
+  overflow-wrap: anywhere;
   position: relative;
   background: linear-gradient(135deg, rgba(28, 35, 44, 0.7) 0%, rgba(22, 27, 34, 0.85) 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -3417,6 +3420,7 @@ footer.footer::before {
 
 .rate-card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;

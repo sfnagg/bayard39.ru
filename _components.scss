@@ -22,6 +22,7 @@
 }
 
 .section-lead a,
+.rate-desc a,
 .prose a,
 .lead a {
   color: var(--brand);
@@ -32,6 +33,7 @@
 }
 
 .section-lead a:hover,
+.rate-desc a:hover,
 .prose a:hover,
 .lead a:hover {
   color: var(--brand-hover);
@@ -53,6 +55,7 @@
 }
 
 .card {
+  overflow-wrap: anywhere;
   position: relative;
   background: linear-gradient(135deg, rgba(28, 35, 44, 0.7) 0%, rgba(22, 27, 34, 0.85) 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
