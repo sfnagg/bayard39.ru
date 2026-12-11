@@ -18,12 +18,23 @@ import sys
 PAGE = "compani/vacan.html"
 DAYS = 60
 
-until = (datetime.date.today() + datetime.timedelta(days=DAYS)).isoformat()
+today = datetime.date.today()
+until = (today + datetime.timedelta(days=DAYS)).isoformat()
 text = io.open(PAGE, encoding="utf-8", newline="").read()
 new, count = re.subn(r'"validThrough":\s*"\d{4}-\d{2}-\d{2}"',
                      '"validThrough": "%s"' % until, text)
 if not count:
     sys.exit("в %s не нашлось ни одного validThrough — разметка изменилась?" % PAGE)
 if new != text:
+    sitemap = "sitemap.xml"
+    with open(sitemap, encoding="utf-8", newline="") as f:
+        xml = f.read()
+    updated, matches = re.subn(
+        r"(/compani/vacan\.html</loc>\s*<lastmod>)\d{4}-\d{2}-\d{2}</lastmod>",
+        rf"\g<1>{today.isoformat()}</lastmod>", xml)
+    if matches != 1:
+        sys.exit("Не удалось однозначно определить дату вакансий в sitemap.xml")
+    with open(sitemap, "w", encoding="utf-8", newline="") as f:
+        f.write(updated)
     io.open(PAGE, "w", encoding="utf-8", newline="").write(new)
 print("вакансий продлено: %d, срок до %s" % (count, until))
