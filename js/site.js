@@ -155,3 +155,54 @@
     }
   });
 })();
+
+/* Счётчик bayard39.ru. Только коды страниц и действий, без идентификатора посетителя. */
+(function () {
+  'use strict';
+  if (!['https://www.bayard39.ru', 'https://bayard39.ru'].includes(location.origin) ||
+      navigator.doNotTrack === '1' || navigator.globalPrivacyControl || !window.fetch) return;
+
+  const path = location.pathname;
+  const match = /^\/compani\/(about|contacts|price|services|vacan|ohrana-(?:ofisa|sklada|magazina|stroyki|meropriyatiy))\.html$/.exec(path);
+  const page = path === '/' || path === '/index.html' ? 'home' : match && match[1];
+  if (!page) return;
+
+  function source() {
+    if (!document.referrer) return 'direct';
+    let host;
+    try { host = new URL(document.referrer).hostname; } catch (_) { return 'other'; }
+    if (host === 'bayard39.ru' || host === 'www.bayard39.ru') return 'internal';
+    if (/(^|\.)yandex\.(ru|com|by|kz|uz)$/.test(host) || host === 'ya.ru') return 'yandex';
+    if (/(^|\.)google\.(ru|com|by|kz|de|co\.uk)$/.test(host)) return 'google';
+    if (/(^|\.)bing\.com$/.test(host)) return 'bing';
+    if (/(^|\.)2gis\.ru$/.test(host)) return '2gis';
+    if (/(^|\.)(telegram\.org|t\.me)$/.test(host)) return 'telegram';
+    if (/(^|\.)vk\.(com|ru)$/.test(host)) return 'vk';
+    return 'other';
+  }
+
+  const from = source();
+  function record(event) {
+    fetch('https://admin.bayard39.ru/api/site-event', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+      keepalive: true, redirect: 'error', body: [page, from, event].join('|')
+    }).catch(function () { /* Сбой счётчика не должен мешать посетителю. */ });
+  }
+
+  // Фоновую вкладку учитываем один раз, когда её впервые увидели.
+  function visible() {
+    if (document.visibilityState !== 'visible') return;
+    document.removeEventListener('visibilitychange', visible);
+    record('view');
+  }
+  document.addEventListener('visibilitychange', visible);
+  visible();
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest('a[href]');
+    if (!link || e.defaultPrevented || !e.isTrusted) return;
+    if (link.protocol === 'tel:') record('phone');
+    else if (link.protocol === 'mailto:') record('email');
+    else if (link.hostname === 't.me') record('telegram');
+    else if (link.hostname === 'wa.me') record('whatsapp');
+  });
+})();
