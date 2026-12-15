@@ -156,7 +156,7 @@
   });
 })();
 
-/* Счётчик bayard39.ru. Только коды страниц и действий, без идентификатора посетителя. */
+/* Просмотры и действия передаются отдельно от добровольного подсчёта браузеров. */
 (function () {
   'use strict';
   if (!['https://www.bayard39.ru', 'https://bayard39.ru'].includes(location.origin) ||
@@ -182,11 +182,112 @@
   }
 
   const from = source();
-  function record(event) {
-    fetch('https://admin.bayard39.ru/api/site-event', {
+  function send(body) {
+    return fetch('https://admin.bayard39.ru/api/site-event', {
       method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-      keepalive: true, redirect: 'error', body: [page, from, event].join('|')
+      keepalive: true, redirect: 'error', body: body
     }).catch(function () { /* Сбой счётчика не должен мешать посетителю. */ });
+  }
+
+  function record(event) {
+    send([page, from, event].join('|'));
+  }
+
+  function visitorChoice() {
+    const footer = document.querySelector('.footer');
+    if (!footer || !window.crypto || !window.crypto.getRandomValues) return;
+
+    const key = 'bayard.visitor.v1';
+    const lifetime = 90 * 86400000;
+    let store;
+    try {
+      store = window.localStorage;
+      store.getItem(key);
+    } catch (_) { return; }
+
+    function read() {
+      try {
+        const value = JSON.parse(store.getItem(key));
+        if (value && value.until > Date.now() &&
+            (value.code === null || (typeof value.code === 'string' && /^[a-f0-9]{32}$/.test(value.code)))) return value;
+        if (value) store.removeItem(key);
+      } catch (_) { /* Не используем повреждённую запись. */ }
+      return null;
+    }
+
+    function save(code, day = null) {
+      try {
+        store.setItem(key, JSON.stringify({code, day, until: Date.now() + lifetime}));
+        return true;
+      } catch (_) { return false; }
+    }
+
+    function count(code, lastDay) {
+      // После подтверждения не передаём код повторно до полуночи по Калининграду.
+      const day = new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10);
+      if (!save(code, lastDay) || day === lastDay) return;
+      send('visitor|' + code).then(response => {
+        // Ответ может прийти уже после отзыва согласия в другой вкладке.
+        if (response?.status === 204 && read()?.code === code) save(code, day);
+      });
+    }
+
+    const settings = document.createElement('button');
+    settings.type = 'button';
+    settings.className = 'visitor-settings';
+    settings.textContent = 'Настройки статистики';
+    settings.setAttribute('aria-controls', 'visitor-choice');
+    footer.appendChild(settings);
+
+    const box = document.createElement('section');
+    box.id = 'visitor-choice';
+    box.setAttribute('aria-labelledby', 'visitor-title');
+    box.innerHTML =
+      '<strong id="visitor-title"></strong><p></p>' +
+      '<div><button type="button" class="visitor-no">Без кода</button>' +
+      '<button type="button" class="visitor-yes">Разрешить</button></div>';
+    const yes = box.querySelector('.visitor-yes');
+    const no = box.querySelector('.visitor-no');
+    document.body.appendChild(box);
+
+    function show(open) {
+      box.hidden = !open;
+      settings.setAttribute('aria-expanded', String(open));
+      if (open) {
+        const active = read()?.code;
+        box.querySelector('strong').textContent = active ? 'Подсчёт разрешён' : 'Считать вас один раз при повторных визитах?';
+        box.querySelector('p').textContent = active
+          ? 'Отзыв согласия удалит код из браузера и остановит его передачу. Просмотры и нажатия считаются отдельно.'
+          : 'Разрешите сохранить в браузере случайный код и передавать его «Баярду» для подсчёта посетителей. Срок — 90 дней с последнего визита. Просмотры и нажатия считаются и без кода.';
+        no.textContent = active ? 'Отозвать согласие' : 'Отказаться';
+        yes.textContent = active ? 'Оставить' : 'Разрешить';
+      }
+    }
+
+    settings.addEventListener('click', function () {
+      show(box.hidden);
+      if (!box.hidden) no.focus({preventScroll: true});
+    });
+    no.addEventListener('click', function () {
+      try { store.removeItem(key); } catch (_) { return; }
+      save(null);
+      show(false);
+    });
+    yes.addEventListener('click', function () {
+      // Повторная настройка и согласие из второй вкладки не меняют действующий код.
+      if (!read()?.code) {
+        const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+        const code = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        count(code, null);
+      }
+      show(false);
+    });
+    window.addEventListener('storage', function (e) {
+      if (e.key === key || e.key === null) show(!read());
+    });
+    const saved = read();
+    show(!saved);
+    if (saved?.code) count(saved.code, saved.day);
   }
 
   // Фоновую вкладку учитываем один раз, когда её впервые увидели.
@@ -194,6 +295,7 @@
     if (document.visibilityState !== 'visible') return;
     document.removeEventListener('visibilitychange', visible);
     record('view');
+    visitorChoice();
   }
   document.addEventListener('visibilitychange', visible);
   visible();
