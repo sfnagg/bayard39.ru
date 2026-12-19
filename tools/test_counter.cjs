@@ -42,6 +42,36 @@ test('все страницы карты подключают счётчик о�
   }
 });
 
+test('переходы из ИИ-сервисов отделены от поиска, адреса и метки не передаются', () => {
+  const url = 'https://www.bayard39.ru/';
+  const tag = url + '?utm_source=';
+  const cases = [
+    [url, 'https://chatgpt.com/c/private', 'chatgpt'],
+    [url, 'https://chat.openai.com/', 'chatgpt'],
+    [url, 'https://www.perplexity.ai/search/private', 'perplexity'],
+    [url, 'https://alice.yandex.ru/chat/private', 'alice'],
+    [url, 'https://gemini.google.com/app/private', 'gemini'],
+    [url, 'https://claude.ai/', 'ai'],
+    [url, 'https://copilot.microsoft.com/', 'ai'],
+    [url, 'https://chat.deepseek.com/', 'ai'],
+    // Обычный поиск и похожие домены не считаем переходами из ИИ.
+    [url, 'https://yandex.ru/search/?text=private', 'yandex'],
+    [url, 'https://www.google.com/search?q=private', 'google'],
+    [url, 'https://notchatgpt.com/', 'other'],
+    [url, 'https://chatgpt.com.invalid/', 'other'],
+    // Метка нужна, только если браузер скрыл источник.
+    [tag + 'chatgpt.com', '', 'chatgpt'],
+    [tag + 'ChatGPT.com&utm_medium=private', '', 'chatgpt'],
+    [tag + 'private', '', 'direct'],
+    [tag + 'google', '', 'direct'],
+    [tag + '%E0%A4%A', '', 'direct'],
+    [tag + 'chatgpt.com', 'https://t.me/', 'telegram'],
+    [tag + 'chatgpt.com', url, 'internal']
+  ];
+  for (const [target, referrer, code] of cases)
+    assert.deepEqual(page(target, referrer).calls.map(c => c.options.body), ['home|' + code + '|view'], target + ' ← ' + referrer);
+});
+
 test('фоновые, локальные страницы и отказ от отслеживания', () => {
   const url = 'https://www.bayard39.ru/';
   const p = page(url, 'https://www.google.com/search?q=private', 'hidden');

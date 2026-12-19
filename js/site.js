@@ -167,11 +167,27 @@
   const page = path === '/' || path === '/index.html' ? 'home' : match && match[1];
   if (!page) return;
 
+  function aiSource(host) {
+    if (/(^|\.)(chatgpt\.com|chat\.openai\.com)$/.test(host)) return 'chatgpt';
+    if (/(^|\.)perplexity\.ai$/.test(host)) return 'perplexity';
+    if (host === 'alice.yandex.ru') return 'alice';
+    if (host === 'gemini.google.com') return 'gemini';
+    if (/(^|\.)(claude\.ai|copilot\.microsoft\.com|copilot\.com|deepseek\.com|grok\.com|giga\.chat|mistral\.ai)$/.test(host)) return 'ai';
+    return null;
+  }
+
   function source() {
-    if (!document.referrer) return 'direct';
+    if (!document.referrer) {
+      // ChatGPT помечает ссылки utm_source=chatgpt.com. Саму метку не передаём, только код.
+      const tag = new URL(location.href).searchParams.get('utm_source') || '';
+      return aiSource(tag.toLowerCase()) || 'direct';
+    }
     let host;
     try { host = new URL(document.referrer).hostname; } catch (_) { return 'other'; }
     if (host === 'bayard39.ru' || host === 'www.bayard39.ru') return 'internal';
+    // Раньше поисковиков: Алиса и Gemini живут на их поддоменах.
+    const ai = aiSource(host);
+    if (ai) return ai;
     if (/(^|\.)yandex\.(ru|com|by|kz|uz)$/.test(host) || host === 'ya.ru') return 'yandex';
     if (/(^|\.)google\.(ru|com|by|kz|de|co\.uk)$/.test(host)) return 'google';
     if (/(^|\.)bing\.com$/.test(host)) return 'bing';
