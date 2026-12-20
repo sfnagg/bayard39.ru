@@ -96,85 +96,23 @@ test('внутренний переход и клики по контактам 
     .map(event=>'contacts|internal|'+event));
 });
 
-function withStorage(storage, initialConsent = null, options = {}) {
-  const events = [], controls = {}, listeners = {};
-  const button = () => ({
-    setAttribute() {}, focus() {}, addEventListener(name, fn) { this[name] = fn; }
-  });
-  const footer = {appendChild(el) { controls.settings = el; }};
-  const box = { ...button(), querySelector(key) { return controls[key] = button(); } };
-  const document = {
-    querySelector: key => key === '.footer' ? footer : null, referrer: '', visibilityState: 'visible',
-    addEventListener() {}, removeEventListener() {}, body: {appendChild() {}},
-    createElement: tag => tag === 'button' ? button() : box
-  };
-  const key = 'bayard.visitor.v1';
-  if (initialConsent) storage.set(key, JSON.stringify(initialConsent));
-  const localStorage = {
-    getItem: k => storage.get(k) || null, removeItem: k => storage.delete(k),
-    setItem(k, v) { if (options.block) throw new Error('недоступно'); storage.set(k, v); }
-  };
-  const fetch = (_, opt) => {events.push(opt.body); return Promise.resolve({status: 204});};
-  const window = {fetch, crypto: require('node:crypto').webcrypto, localStorage,
-    addEventListener(name, fn) { listeners[name] = fn; }};
-  vm.runInNewContext(script, {document, location: new URL('https://www.bayard39.ru/'),
-    navigator: options.navigator || {}, window, fetch, URL});
-  return {events, box, storage, key, listeners, controls};
-}
-
-test('случайный код появляется только по согласию и сохраняется между просмотрами', async () => {
-  const first = withStorage(new Map());
-  assert.equal(first.storage.size, 0);
-  assert.deepEqual(first.events, ['home|direct|view']);
-  assert.equal(first.box.hidden, true);
-  first.controls.settings.click();
-  assert.equal(first.box.hidden, false);
-  first.controls['.visitor-yes'].click();
-  const id = JSON.parse(first.storage.get(first.key)).code;
-  assert.match(id, /^[a-f0-9]{32}$/);
-  assert.deepEqual(first.events, ['home|direct|view', 'visitor|' + id]);
-  await new Promise(resolve => setImmediate(resolve));
-  const next = withStorage(first.storage);
-  assert.equal(next.box.hidden, true);
-  assert.deepEqual(next.events, ['home|direct|view']);
-  const otherDay = withStorage(first.storage, {code:id, day:'2025-01-01', until:Date.now()+10000});
-  assert.deepEqual(otherDay.events, first.events);
-  next.controls.settings.click();
-  next.controls['.visitor-no'].click();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.ok(!first.storage.get(first.key).includes(id));
-  const after = withStorage(next.storage);
-  assert.equal(after.box.hidden, true);
-  assert.deepEqual(after.events, ['home|direct|view']);
-});
-
-test('отказ и запрет записи не создают кода, просроченный код не уходит на сервер', () => {
-  const first = withStorage(new Map());
-  first.controls.settings.click();
-  first.controls['.visitor-no'].click();
-  assert.equal(JSON.parse(first.storage.get(first.key)).code, null);
-  const blocked = withStorage(new Map(), null, {block:true});
-  blocked.controls.settings.click();
-  blocked.controls['.visitor-yes'].click();
-  assert.deepEqual(blocked.events, ['home|direct|view']);
-  const expired = withStorage(new Map(), {code:'c'.repeat(32), until:Date.now()-1});
-  assert.equal(expired.storage.size, 0);
-  assert.equal(expired.box.hidden, true);
-  assert.deepEqual(expired.events, ['home|direct|view']);
-});
-
-test('очистка хранилища в другой вкладке не открывает настройки статистики', () => {
-  const page = withStorage(new Map(), {code:null, until:Date.now()+10000});
-  page.storage.clear();
-  for (const key of [page.key, null]) {
-    page.listeners.storage({key});
-    assert.equal(page.box.hidden, true);
-  }
-});
-
-test('запрет отслеживания имеет приоритет и при ранее данном согласии', () => {
-  for (const navigator of [{doNotTrack:'1'}, {globalPrivacyControl:true}]) {
-    const p = withStorage(new Map(), {code:'f'.repeat(32),until:Date.now()+10000}, {navigator});
-    assert.deepEqual(p.events, []);
+test('счётчик удаляет прежний код, не добавляет кнопку и не отправляет код', () => {
+  for (const navigator of [{}, {doNotTrack:'1'}, {globalPrivacyControl:true}]) {
+    const key = 'bayard.visitor.v1';
+    const storage = new Map([[key, JSON.stringify({code:'a'.repeat(32), until:Date.now()+10000})]]);
+    const events = [];
+    const fetch = (_, opt) => { events.push(opt.body); return Promise.resolve(); };
+    const window = {fetch, crypto: require('node:crypto').webcrypto, localStorage: {
+      getItem: k => storage.get(k), removeItem: k => storage.delete(k)
+    }};
+    const document = {
+      querySelector: key => key === '.footer' ? {} : null, referrer: '', visibilityState: 'visible',
+      addEventListener() {}, removeEventListener() {},
+      createElement: tag => assert.fail('Лишний элемент счётчика: ' + tag)
+    };
+    vm.runInNewContext(script, {document, location: new URL('https://www.bayard39.ru/'),
+      navigator, window, fetch, URL});
+    assert.equal(storage.has(key), false);
+    assert.deepEqual(events, navigator.doNotTrack || navigator.globalPrivacyControl ? [] : ['home|direct|view']);
   }
 });
