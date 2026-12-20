@@ -264,7 +264,6 @@
       '<button type="button" class="visitor-yes">Разрешить</button></div>';
     const yes = box.querySelector('.visitor-yes');
     const no = box.querySelector('.visitor-no');
-    document.body.appendChild(box);
 
     function show(open) {
       box.hidden = !open;
@@ -299,10 +298,11 @@
       show(false);
     });
     window.addEventListener('storage', function (e) {
-      if (e.key === key || e.key === null) show(!read());
+      if (e.key === key || e.key === null) show(false);
     });
+    show(false);
+    document.body.appendChild(box);
     const saved = read();
-    show(!saved);
     if (saved?.code) count(saved.code, saved.day);
   }
 

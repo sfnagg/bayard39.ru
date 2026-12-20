@@ -126,6 +126,8 @@ test('случайный код появляется только по согл�
   const first = withStorage(new Map());
   assert.equal(first.storage.size, 0);
   assert.deepEqual(first.events, ['home|direct|view']);
+  assert.equal(first.box.hidden, true);
+  first.controls.settings.click();
   assert.equal(first.box.hidden, false);
   first.controls['.visitor-yes'].click();
   const id = JSON.parse(first.storage.get(first.key)).code;
@@ -148,15 +150,26 @@ test('случайный код появляется только по согл�
 
 test('отказ и запрет записи не создают кода, просроченный код не уходит на сервер', () => {
   const first = withStorage(new Map());
+  first.controls.settings.click();
   first.controls['.visitor-no'].click();
   assert.equal(JSON.parse(first.storage.get(first.key)).code, null);
   const blocked = withStorage(new Map(), null, {block:true});
+  blocked.controls.settings.click();
   blocked.controls['.visitor-yes'].click();
   assert.deepEqual(blocked.events, ['home|direct|view']);
   const expired = withStorage(new Map(), {code:'c'.repeat(32), until:Date.now()-1});
   assert.equal(expired.storage.size, 0);
-  assert.equal(expired.box.hidden, false);
+  assert.equal(expired.box.hidden, true);
   assert.deepEqual(expired.events, ['home|direct|view']);
+});
+
+test('очистка хранилища в другой вкладке не открывает настройки статистики', () => {
+  const page = withStorage(new Map(), {code:null, until:Date.now()+10000});
+  page.storage.clear();
+  for (const key of [page.key, null]) {
+    page.listeners.storage({key});
+    assert.equal(page.box.hidden, true);
+  }
 });
 
 test('запрет отслеживания имеет приоритет и при ранее данном согласии', () => {
