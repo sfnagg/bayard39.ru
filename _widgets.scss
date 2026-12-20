@@ -84,25 +84,57 @@
 
 .tg-btn svg { width: 22px; height: 22px; }
 
-@media (max-width: 600px) {
+/* Пока в боковых полях нет места, контакты располагаются в шапке. */
+@media (max-width: 1279.98px) {
+  .wa-btn, .tg-btn {
+    z-index: 105;
+    width: 44px;
+    height: 44px;
+    top: 14px;
+    bottom: auto;
+    box-shadow: none;
+  }
+  .wa-btn { right: 12px; }
+  .tg-btn { right: 64px; }
+
   .to-top {
-    left: 12px;
-    bottom: 14px;
-    width: 42px;
-    height: 42px;
+    position: static;
+    display: flex;
+    margin: var(--space-3) auto;
+    opacity: 1;
+    visibility: visible;
   }
-  .wa-btn {
-    right: 12px;
-    bottom: 14px;
-    width: 44px;
-    height: 44px;
-  }
-  .tg-btn {
-    right: 12px;
-    bottom: 66px;
-    width: 44px;
-    height: 44px;
-  }
+}
+
+@media (max-width: 991.98px) {
+  .wa-btn { right: 64px; }
+  .tg-btn { right: 116px; }
+  .site-header .header-phone { margin-right: 160px; }
+}
+
+@media (max-width: 659px) {
+  .site-header .header-phone { display: none; }
+}
+
+@media (max-width: 399px) {
+  .site-brand-text span { display: none; }
+  .site-brand b { font-size: clamp(13px, 4vw, 16px); }
+  .site-brand img { width: 30px; height: auto; margin: 0; }
+  .site-brand { gap: 5px; }
+  .site-header .container { padding-left: 10px; }
+}
+
+@media (min-width: 992px) and (max-width: 1279.98px) {
+  .site-header .container { max-width: 1280px; padding-right: 120px; gap: 12px; }
+  .site-header .header-phone { margin: 0; }
+  .site-nav a { padding-inline: 9px; font-size: 14px; }
+}
+
+@media (min-width: 992px) and (max-width: 1099px) {
+  .site-brand-text span, .site-header .header-phone svg { display: none; }
+  .site-brand b { font-size: 16px; }
+  .site-header .header-phone { padding-inline: 10px; }
+  .site-nav a { padding-inline: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

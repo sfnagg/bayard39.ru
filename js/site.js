@@ -13,57 +13,42 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     var trigger = document.querySelector('.cd-bouncy-nav-trigger');
-    var modal = document.querySelector('.cd-bouncy-nav-modal');
+    var menu = document.querySelector('.cd-bouncy-nav-modal');
 
-    if (trigger && modal) {
-      var busy = false;
-
-      // текущая страница — подсветкой, телефон — кнопкой под списком
-      modal.querySelectorAll('.cd-bouncy-nav a').forEach(function (a) {
+    if (trigger && menu) {
+      menu.querySelectorAll('.cd-bouncy-nav a').forEach(function (a) {
         if (a.pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, '')) a.setAttribute('aria-current', 'page');
       });
       var phone = document.querySelector('.site-header .header-phone');
-      if (phone) modal.querySelector('nav').appendChild(phone.cloneNode(true));
+      if (phone) menu.querySelector('nav').appendChild(phone.cloneNode(true));
 
-      var toggle = function (open) {
-        if (busy) return;
-        busy = true;
-
+      var links = menu.querySelectorAll('a[href]');
+      var first = links[0], last = links[links.length - 1];
+      menu.inert = true;
+      function toggle(open) {
         trigger.setAttribute('aria-expanded', String(open));
-        modal.classList.toggle('fade-in', open);
-        modal.classList.toggle('fade-out', !open);
-
-        var settled = false;
-        var done = function () {
-          if (settled) return;
-          settled = true;
-          modal.classList.toggle('is-visible', open);
-          if (!open) modal.classList.remove('fade-out');
-          busy = false;
-          if (open) {
-            var first = modal.querySelector('a');
-            if (first) first.focus();
-          } else {
-            trigger.focus();
-          }
-        };
-
-        var last = modal.querySelector('li:last-child');
-        if (last) last.addEventListener('animationend', done, { once: true });
-        // страховка: если анимация не сработала, меню всё равно не залипнет
-        setTimeout(done, 700);
-      };
+        menu.inert = !open;
+        menu.classList.toggle('fade-in', open);
+        menu.classList.toggle('is-visible', open);
+        menu.classList.toggle('fade-out', !open);
+        if (open) menu.scrollTop = 0;
+        (open ? first : trigger).focus({ preventScroll: true });
+      }
 
       trigger.addEventListener('click', function () { toggle(true); });
-
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal || e.target.closest('.cd-close') || e.target.closest('a[href]')) {
-          toggle(false);
+      menu.addEventListener('click', function (e) {
+        if (e.target.closest('.cd-close')) e.preventDefault();
+        if (e.target === menu || e.target.closest('a[href]')) toggle(false);
+      });
+      menu.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') toggle(false);
+        if (e.key === 'Tab' && e.target === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
         }
       });
-
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && modal.classList.contains('is-visible')) toggle(false);
+      window.matchMedia('(min-width: 992px)').addEventListener('change', function (e) {
+        if (e.matches && menu.classList.contains('is-visible')) toggle(false);
       });
     }
 

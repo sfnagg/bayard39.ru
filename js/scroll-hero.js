@@ -184,7 +184,8 @@
         var o = OBJ[n - 1];
         // панорама: на главной — весь квартал, в шапке внутренних страниц — крупный фрагмент
         if (!n) return mini ? { x: 46, y: -5, z: 2, k: Math.min(1, H / 520), cx: 0.5, cy: 0.55, car: 50 }
-                            : { x: 58, y: -5, z: 0, k: Math.max(W / 3000, 0.17), cx: wide ? 0.56 : 0.5, cy: wide ? 0.6 : 0.17, car: -8 };
+                            : { x: 58, y: -5, z: 0, k: scrolling ? W / 3000 : Math.min(W / 2800, H / 1710),
+                                cx: scrolling ? 0.56 : 0.52, cy: scrolling ? 0.6 : 0.56, car: -8 };
         return {
           x: o.c, y: -6, z: o.h / 2, car: o.c + 6,
           k: mini ? Math.min(W / 680, H / (o.h * U + 250), 1) : Math.max(0.5, Math.min(W / 1150, H / 780, 1)),
@@ -223,14 +224,15 @@
     dots.push(b);
   });
   var render = mount(sec.querySelector('.sh-view'), false);
-  // Без движения (prefers-reduced-motion) остаётся панорама и обычный список ссылок
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    render(0);
-    addEventListener('resize', function () { render(0); });
-    return;
-  }
+  // На маленьких экранах и без движения CSS выводит все ссылки обычным списком.
+  var scrolling = false;
   function span() { return sec.offsetHeight - innerHeight; }
   function frame() {
+    scrolling = getComputedStyle(nav).display !== 'none';
+    if (!scrolling) {
+      render(0);
+      return;
+    }
     var p = Math.max(0, Math.min(1, -sec.getBoundingClientRect().top / span())) * 5, act = Math.round(p);
     render(p);
     for (var q = 0; q < caps.length; q++) {
@@ -241,6 +243,7 @@
   var busy = false;
   var stage = sec.querySelector('.sh-view'), idle;
   function tick() {
+    if (!scrolling) return;
     // пока страница едет, мелкие анимации сцены стоят: иначе браузер перерисовывает холст на каждом кадре
     stage.classList.add('sh-moving');
     clearTimeout(idle);
@@ -250,10 +253,11 @@
     requestAnimationFrame(function () { busy = false; frame(); });
   }
   addEventListener('scroll', tick, { passive: true });
-  addEventListener('resize', tick);
+  addEventListener('resize', frame);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', frame);
   function go(n) { scrollTo({ top: sec.getBoundingClientRect().top + scrollY + span() * n / 5, behavior: 'smooth' }); }
   dots.forEach(function (b, n) { b.addEventListener('click', function () { go(n); }); });
   // Tab по ссылкам скрытых подписей подводит камеру к их объекту
-  caps.forEach(function (c, n) { c.addEventListener('focusin', function () { if (!c.classList.contains('on')) go(n); }); });
+  caps.forEach(function (c, n) { c.addEventListener('focusin', function () { if (scrolling && !c.classList.contains('on')) go(n); }); });
   frame();
 })();

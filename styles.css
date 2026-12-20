@@ -1425,6 +1425,7 @@ button:focus-visible {
 .cd-bouncy-nav-modal {
   background: var(--bg);
   overflow-y: auto;
+  overscroll-behavior: contain;
   transition: opacity 0.25s var(--ease) 0.1s, visibility 0s 0.35s;
 }
 
@@ -1443,6 +1444,11 @@ button:focus-visible {
   right: 12px;
   font-size: 0;
   text-indent: 0;
+}
+
+/* Крестик доступен с первого нажатия Shift+Tab даже во время появления меню. */
+.cd-bouncy-nav-modal.fade-in .cd-close {
+  transition: none;
 }
 
 .cd-bouncy-nav-modal .cd-close::before,
@@ -1684,32 +1690,139 @@ button:focus-visible {
   line-height: 1.6;
 }
 
-/* Номер объекта и подсказка — оформление, поэтому в CSS, а не в разметке */
-.sh-caps {
-  counter-reset: sh -1;
-}
-
-.sh-cap {
-  counter-increment: sh;
-}
-
-.sh-cap + .sh-cap::before {
-  content: "0" counter(sh) " / 05";
-  display: block;
-  margin-bottom: var(--space-2);
-  color: var(--brand);
-  font: 700 13px/1 Montserrat, sans-serif;
-  letter-spacing: 0.14em;
-}
-
-.sh-dots {
+.sh-skip, .sh-dots {
   display: none;
 }
 
-/* Скролл-режим: класс .js на <html> ставит инлайн-скрипт в <head>, до первой отрисовки */
-@media (prefers-reduced-motion: no-preference) {
+#facts, #cost {
+  scroll-margin-top: 88px;
+}
+
+/* На телефонах и при уменьшенном движении все объекты доступны без прокрутки сцены. */
+@media (max-width: 991.98px), (max-height: 639.98px), (prefers-reduced-motion: reduce) {
+  .sh-view {
+    height: clamp(150px, 55vw, 320px);
+    min-height: 0;
+  }
+  .sh-caps {
+    padding-top: var(--space-3);
+    gap: 0;
+  }
+  .sh-cap:first-child {
+    padding-bottom: var(--space-4);
+  }
+  .sh-cap + .sh-cap {
+    position: relative;
+    border-top: 1px solid var(--border);
+    padding: var(--space-3) 36px var(--space-3) 0;
+  }
+  .sh-cap + .sh-cap h2 {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .sh-cap + .sh-cap p {
+    font-size: 15px;
+    margin: 0;
+  }
+  .sh-cap + .sh-cap a.btn {
+    position: absolute;
+    inset: 0;
+    font-size: 0;
+    padding: 0 var(--space-1);
+    justify-content: flex-end;
+    background: none;
+    border: 0;
+    backdrop-filter: none;
+    transform: none;
+  }
+  .sh-cap + .sh-cap a::after {
+    content: "→";
+    font-size: 22px;
+    color: var(--brand);
+  }
+  .sh-cap + .sh-cap:hover h2 {
+    color: var(--brand);
+  }
+}
+@media (max-width: 440px) {
+  .sh-cap .btn-row {
+    gap: var(--space-2);
+  }
+  .sh-cap .btn-row .btn {
+    flex: 1 1 auto;
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+}
+@media (min-width: 640px) and (max-height: 639.98px) {
+  .sh-stage {
+    display: grid;
+    grid-template-columns: 58% 1fr;
+    align-items: center;
+    max-width: var(--container);
+    margin: auto;
+    padding: var(--space-4) var(--space-3);
+  }
+  .sh-caps {
+    display: contents;
+  }
+  .sh-view {
+    grid-area: 1/2;
+    height: 25vw;
+    max-height: 280px;
+  }
+  .sh-cap:first-child {
+    grid-area: 1/1;
+  }
+  .sh-cap:first-child h1 {
+    font-size: 28px;
+    margin-bottom: var(--space-2);
+  }
+  .sh-cap:first-child p {
+    font-size: 16px;
+    margin-bottom: var(--space-3);
+  }
+  .sh-cap .btn-row {
+    gap: var(--space-2);
+  }
+  .sh-cap .btn-row .btn {
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+  .sh-cap + .sh-cap {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 359px) {
+  .sh-cap:first-child h1 {
+    font-size: 26px;
+  }
+  .sh-cap:first-child p {
+    line-height: 1.45;
+    margin-bottom: var(--space-3);
+  }
+  .sh-view {
+    height: 145px;
+  }
+}
+/* Прокрутка с переездами камеры только на просторных экранах. */
+@media (min-width: 992px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .sh-caps {
+    counter-reset: sh -1;
+  }
+  .sh-cap {
+    counter-increment: sh;
+  }
+  .sh-cap + .sh-cap::before {
+    content: "0" counter(sh) " / 05";
+    display: block;
+    margin-bottom: var(--space-2);
+    color: var(--brand);
+    font: 700 13px/1 Montserrat, sans-serif;
+    letter-spacing: 0.14em;
+  }
   .js .sh {
-    height: 500vh;
+    height: 350vh;
   }
   .js .sh-stage {
     position: sticky;
@@ -1728,7 +1841,7 @@ button:focus-visible {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(0deg, rgba(13, 17, 23, 0.96) 0%, rgba(13, 17, 23, 0.85) 48%, transparent 70%);
+    background: linear-gradient(90deg, rgba(13, 17, 23, 0.97) 0%, rgba(13, 17, 23, 0.88) 38%, transparent 62%);
   }
   .js .sh-caps {
     position: absolute;
@@ -1740,31 +1853,33 @@ button:focus-visible {
   }
   .js .sh-cap {
     position: absolute;
-    left: var(--space-3);
-    right: var(--space-3);
-    bottom: 96px; /* над плавающими кнопками мессенджеров */
+    left: max(var(--space-3), (100vw - var(--container)) / 2);
+    top: 50%;
+    width: 460px;
     opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+    transform: translateY(calc(-50% + 16px));
   }
   .js .sh-cap.on {
+    transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
     opacity: 1;
-    transform: none;
+    transform: translateY(-50%);
     pointer-events: auto;
   }
-  .js .sh-cap:first-child::after {
-    content: "Листайте — покажем, что мы охраняем ↓";
-    display: block;
-    margin-top: var(--space-4);
+  .js .sh-skip {
+    display: inline-flex;
+    align-items: center;
+    margin-top: var(--space-2);
+    min-height: 44px;
     color: var(--text-muted);
     font-size: 14px;
+    text-underline-offset: 4px;
   }
   .js .sh-dots {
-    display: none;
+    display: flex;
     flex-direction: column;
     position: absolute;
-    right: 0;
-    top: 40%;
+    right: var(--space-3);
+    top: 50%;
     transform: translateY(-50%);
   }
   .sh-dots button {
@@ -1793,29 +1908,7 @@ button:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: -4px;
   }
-}
-@media (prefers-reduced-motion: no-preference) and (min-width: 900px) {
-  .js .sh-view::after {
-    background: linear-gradient(90deg, rgba(13, 17, 23, 0.97) 0%, rgba(13, 17, 23, 0.88) 38%, transparent 62%);
-  }
-  .js .sh-cap {
-    left: max(var(--space-3), (100vw - var(--container)) / 2);
-    right: auto;
-    bottom: auto;
-    top: 50%;
-    width: 460px;
-    transform: translateY(calc(-50% + 16px));
-  }
-  .js .sh-cap.on {
-    transform: translateY(-50%);
-  }
-  .js .sh-dots {
-    display: flex;
-    right: var(--space-3);
-    top: 50%;
-  }
-}
-/* конец скролл-режима */
+} /* конец скролл-режима */
 /* Кадр сцены в шапке внутренних страниц */
 .page-title {
   position: relative;
@@ -2620,12 +2713,6 @@ footer.footer::before {
   font-size: 17px;
 }
 
-/* на телефоне плавающие кнопки мессенджеров не закрывают последнюю строку подвала */
-@media (max-width: 639px) {
-  .footer {
-    padding-bottom: 72px;
-  }
-}
 /* =====================================================================
    ВНУТРЕННИЕ СТРАНИЦЫ
    Аккордеон на <details>, таблица прайса, текстовые блоки, контакты,
@@ -2647,6 +2734,21 @@ footer.footer::before {
   max-width: 70ch;
 }
 
+.page-title .service-actions {
+  margin-top: var(--space-4);
+  gap: var(--space-2);
+}
+
+.service-actions .btn {
+  padding: 10px 14px;
+  font-size: 15px;
+}
+
+@media (max-width: 359px) {
+  .service-actions .btn {
+    flex: 1 1 100%;
+  }
+}
 .page-title p a,
 .prose a,
 .note a {
@@ -2764,7 +2866,7 @@ footer.footer::before {
 
 .activities-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 10px;
   margin-bottom: 20px;
 }
@@ -2894,6 +2996,24 @@ footer.footer::before {
   white-space: nowrap;
 }
 
+@media (max-width: 379px) {
+  .accordion summary:has(.summary-salary) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .accordion .summary-salary {
+    margin-left: 0;
+    justify-self: start;
+    white-space: normal;
+  }
+  .accordion summary:has(.summary-salary)::after {
+    grid-column: 2;
+    grid-row: 1/3;
+    margin: 0;
+  }
+}
 .accordion summary:hover {
   background: var(--surface-2);
   color: var(--brand);
@@ -3658,24 +3778,91 @@ footer.footer::before {
   height: 22px;
 }
 
-@media (max-width: 600px) {
-  .to-top {
-    left: 12px;
-    bottom: 14px;
-    width: 42px;
-    height: 42px;
+/* Пока в боковых полях нет места, контакты располагаются в шапке. */
+@media (max-width: 1279.98px) {
+  .wa-btn, .tg-btn {
+    z-index: 105;
+    width: 44px;
+    height: 44px;
+    top: 14px;
+    bottom: auto;
+    box-shadow: none;
   }
   .wa-btn {
     right: 12px;
-    bottom: 14px;
-    width: 44px;
-    height: 44px;
   }
   .tg-btn {
-    right: 12px;
-    bottom: 66px;
-    width: 44px;
-    height: 44px;
+    right: 64px;
+  }
+  .to-top {
+    position: static;
+    display: flex;
+    margin: var(--space-3) auto;
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@media (max-width: 991.98px) {
+  .wa-btn {
+    right: 64px;
+  }
+  .tg-btn {
+    right: 116px;
+  }
+  .site-header .header-phone {
+    margin-right: 160px;
+  }
+}
+@media (max-width: 659px) {
+  .site-header .header-phone {
+    display: none;
+  }
+}
+@media (max-width: 399px) {
+  .site-brand-text span {
+    display: none;
+  }
+  .site-brand b {
+    font-size: clamp(13px, 4vw, 16px);
+  }
+  .site-brand img {
+    width: 30px;
+    height: auto;
+    margin: 0;
+  }
+  .site-brand {
+    gap: 5px;
+  }
+  .site-header .container {
+    padding-left: 10px;
+  }
+}
+@media (min-width: 992px) and (max-width: 1279.98px) {
+  .site-header .container {
+    max-width: 1280px;
+    padding-right: 120px;
+    gap: 12px;
+  }
+  .site-header .header-phone {
+    margin: 0;
+  }
+  .site-nav a {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+}
+@media (min-width: 992px) and (max-width: 1099px) {
+  .site-brand-text span, .site-header .header-phone svg {
+    display: none;
+  }
+  .site-brand b {
+    font-size: 16px;
+  }
+  .site-header .header-phone {
+    padding-inline: 10px;
+  }
+  .site-nav a {
+    padding-inline: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
