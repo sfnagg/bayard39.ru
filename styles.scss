@@ -1,12 +1,13 @@
 @charset "UTF-8";
 /*! @generated: styles.css собирается из styles.scss через sass, руками не править */
+@import "fonts.scss";
 @import "legacy-nav.scss";
 @import "legacy-base.scss";
 
 /* =====================================================================
    DESIGN REFRESH — токены, шапка, главная, правки вёрстки
    Блок добавлен поверх старых правил, старые селекторы не удалялись.
-   styles.css собирается из этого файла: npx sass@1.77.8 --no-source-map styles.scss styles.css
+   styles.css собирается из этого файла: npx sass@1.77.8 --style=compressed --no-source-map styles.scss styles.css
    (руками styles.css не править).
    ===================================================================== */
 

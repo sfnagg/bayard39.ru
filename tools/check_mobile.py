@@ -72,10 +72,8 @@ def main():
         browser = pw.chromium.launch(channel="msedge")
         page = browser.new_page(has_touch=True)
         page.set_default_timeout(10000)
-        # Только локальные файлы и веб-шрифты. Не отправляем события и не загружаем карту.
-        page.route("https://**/*", lambda route: route.continue_()
-                   if urlsplit(route.request.url).hostname in {"fonts.googleapis.com", "fonts.gstatic.com"}
-                   else route.abort())
+        # Только локальные файлы. Не отправляем события и не загружаем карту.
+        page.route("https://**/*", lambda route: route.abort())
         for loc in ElementTree.parse(ROOT / "sitemap.xml").iterfind(".//{*}loc"):
             path = urlsplit(loc.text).path.lstrip("/") or "index.html"
             page.goto((ROOT / path).as_uri(), wait_until="domcontentloaded")
