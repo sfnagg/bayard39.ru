@@ -67,6 +67,17 @@ def check_layout(page):
         expect(page.locator("#cost")).to_be_focused()
 
 
+def check_map(page):
+    if not page.url.endswith("/contacts.html"):
+        return
+    expect(page.locator(".map-frame iframe")).to_have_count(0)
+    height = page.locator(".map-frame").bounding_box()["height"]
+    page.get_by_role("link", name="Показать карту").tap()
+    frame = page.locator(".map-frame iframe")
+    expect(frame).to_have_attribute("src", "https://yandex.ru/map-widget/v1/?ll=20.501492%2C54.728600&z=17&pt=20.501492,54.728600,pm2rdm")
+    assert abs(page.locator(".map-frame").bounding_box()["height"] - height) < 1
+
+
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="msedge")
@@ -80,6 +91,7 @@ def main():
             page.evaluate('document.fonts.ready')
             check_layout(page)
             check_menu(page)
+            check_map(page)
             print("OK", path)
         browser.close()
 

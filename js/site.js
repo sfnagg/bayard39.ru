@@ -61,6 +61,21 @@
       onScroll();
     }
 
+    // Карта Яндекса весит около 700 КБ и ставит cookie, поэтому грузим её по нажатию
+    var mapBox = document.querySelector('.map-placeholder');
+    if (mapBox) {
+      mapBox.querySelector('a').addEventListener('click', function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        var map = document.createElement('iframe');
+        map.src = this.href.replace('/maps/', '/map-widget/v1/');
+        map.title = 'ЧОО «Баярд» на карте: Калининград, ул. Мусоргского, 21';
+        map.allowFullscreen = true;
+        mapBox.replaceWith(map);
+        map.focus();
+      });
+    }
+
     // Интерактивный Lightbox для благодарственных писем
     var lettersLinks = document.querySelectorAll('.letters a');
     if (lettersLinks.length > 0) {

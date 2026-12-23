@@ -118,6 +118,8 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="/image/favicon-192.png" sizes="192x192">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/montserrat-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/open-sans-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
@@ -248,11 +250,9 @@
                     <span class="map-status-dot" aria-hidden="true"></span>
                     <span class="map-status-label">Офис ЧОО «Баярд» · ул. Мусоргского, 21</span>
                 </div>
-                <iframe
-                    src="https://yandex.ru/map-widget/v1/?ll=20.501492%2C54.728600&z=17&pt=20.501492,54.728600,pm2rdm"
-                    title="ЧОО «Баярд» на карте: Калининград, ул. Мусоргского, 21"
-                    loading="lazy"
-                    allowfullscreen></iframe>
+                <div class="map-placeholder">
+                    <a class="btn btn-primary" href="https://yandex.ru/maps/?ll=20.501492%2C54.728600&amp;z=17&amp;pt=20.501492,54.728600,pm2rdm">Показать карту</a>
+                </div>
             </div>
         </div>
     </section>
